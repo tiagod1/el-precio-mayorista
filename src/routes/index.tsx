@@ -8,11 +8,12 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ProductCard } from "@/components/ProductCard";
 import { CartSheet } from "@/components/CartSheet";
-import { BestSellersSection, CigarettesSection, NewArrivalsSection, OffersSection, SectionTitle, StoreNotices } from "@/components/catalog-sections";
+import { BestSellersSection, NewArrivalsSection, OffersSection, SectionTitle, StoreNotices } from "@/components/catalog-sections";
 import { RepeatOrderDialog } from "@/components/RepeatOrder";
 import { fetchAllProducts, fetchSettings, formatDate, isAvailable, normalizeText, type Product } from "@/lib/catalog";
 import { useCart } from "@/lib/cart";
-import { formatARS } from "@/lib/import-rules";
+import { isCigaretteProduct } from "@/lib/tobacco";
+import { formatARS, normalizeKey } from "@/lib/import-rules";
 import { activePromotionFor, fetchPromotions, priceCartItems, promoPrice, type Promotion } from "@/lib/promotions";
 import { fetchBestSellers } from "@/lib/orders";
 
@@ -32,6 +33,14 @@ export const Route = createFileRoute("/")({
 
 const PAGE = 48;
 
+function restrictedProduct(p: Product) {
+  const category = normalizeKey(p.categoria).replace(/^\d+\s*-\s*/, "");
+  return isCigaretteProduct(p)
+    || /^(tabacos?|nicotina|habanos? & puros?|cigarros?|cigarrillos?|filtros & maquinas armar)$/.test(category)
+    || (category === "papeles" && /\b(armar|tabaco|cigarrillos?|ocb|smoking)\b/.test(normalizeKey(p.nombre)))
+    || /^(cigarrillos?|tabacos?|habanos?|puros?|cigarros?|vapeadores?|vapes?)\b/.test(normalizeKey(p.nombre));
+}
+
 function Catalog() {
   const products = useQuery({ queryKey: ["products"], queryFn: fetchAllProducts, staleTime: 60_000 });
   const settings = useQuery({ queryKey: ["settings"], queryFn: fetchSettings, staleTime: 60_000 });
@@ -48,7 +57,7 @@ function Catalog() {
   const [repeatOpen, setRepeatOpen] = useState(false);
 
   const base = useMemo(() => {
-    const all = (products.data ?? []).filter((p) => !p.oculto);
+    const all = (products.data ?? []).filter((p) => !p.oculto && !restrictedProduct(p));
     return settings.data?.ocultar_sin_stock ? all.filter(isAvailable) : all;
   }, [products.data, settings.data]);
 
@@ -85,7 +94,7 @@ function Catalog() {
   }, [base, dq, cat, prov, soloStock]);
 
   const loading = products.isLoading || settings.isLoading;
-  const empty = !loading && (products.data?.length ?? 0) === 0;
+  const empty = !loading && !products.isError && base.length === 0;
   const searching = q.trim().length > 0;
 
   return (
@@ -94,6 +103,7 @@ function Catalog() {
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 pt-3 pb-2.5">
           <Brand />
           <div className="ml-auto flex items-center gap-1.5">
+            <a href="/ayuda" className="rounded-lg px-1.5 py-2 text-sm font-bold hover:underline">Ayuda</a>
             <Link to="/admin" className="rounded-md p-2 opacity-70 transition-opacity hover:opacity-100" aria-label="Administración">
               <Lock className="h-4 w-4" />
             </Link>
@@ -134,7 +144,7 @@ function Catalog() {
 
       {empty && <EmptyCatalog />}
 
-      {!loading && !empty && (
+      {!loading && !empty && !products.isError && (
         <main className="mx-auto max-w-6xl px-4">
           {!searching && (
             <Hero total={stats.total} enStock={stats.enStock} proveedores={stats.proveedores} actualizado={settings.data?.ultima_actualizacion ?? null} />
@@ -157,7 +167,6 @@ function Catalog() {
           {!searching && cat === "TODAS" && (
             <div className="mt-6 space-y-10">
               <OffersSection products={base} promotions={promoList} />
-              <CigarettesSection products={base} promotions={promoList} />
               <BestSellersSection sellers={bestSellers.data ?? []} products={base} promotions={promoList} />
               <NewArrivalsSection products={base} promotions={promoList} />
             </div>
@@ -198,6 +207,25 @@ function Catalog() {
           )}
         </main>
       )}
+
+      <footer className="mt-10 border-t-4 border-highlight bg-header text-primary-foreground">
+        <div className="mx-auto grid max-w-6xl gap-6 px-5 py-8 sm:grid-cols-3">
+          <div><Brand small /></div>
+          <nav aria-label="Atención al cliente" className="flex flex-col items-start gap-2 text-sm">
+            <h2 className="mb-1 font-display font-bold text-highlight">Atención al cliente</h2>
+            <a className="hover:underline" href="/ayuda#contacto">Contacto por WhatsApp</a>
+            <a className="hover:underline" href="/ayuda#entregas">Entregas y medios de pago</a>
+            <a className="hover:underline" href="/ayuda#preguntas">Preguntas frecuentes</a>
+          </nav>
+          <nav aria-label="Información del comercio" className="flex flex-col items-start gap-2 text-sm">
+            <h2 className="mb-1 font-display font-bold text-highlight">Información</h2>
+            <a className="hover:underline" href="/ayuda#nosotros">Quiénes somos</a>
+            <a className="hover:underline" href="/ayuda#privacidad">Política de privacidad</a>
+            <a className="hover:underline" href="/ayuda#terminos">Términos y condiciones</a>
+            <a className="hover:underline" href="/cigarrillos">Información sobre tabaco</a>
+          </nav>
+        </div>
+      </footer>
 
       {cart.count > 0 && !cartOpen && (
         <div className="anim-rise fixed inset-x-0 bottom-0 z-30 px-4 pb-safe pt-2">
@@ -373,6 +401,7 @@ function CatalogAnalytics() {
       <button type="button" className="text-sm underline" onClick={() => setShow(true)}>
         Preferencias de cookies
       </button>
+      <a href="/ayuda#privacidad" className="ml-4 text-sm underline">Privacidad</a>
     </div>
   );
   return (
@@ -380,7 +409,7 @@ function CatalogAnalytics() {
       <p className="min-w-0 flex-1 basis-64">
         ¿Nos permitís usar cookies de Google Analytics para medir las visitas al catálogo?
         Podés cambiar tu elección debajo del encabezado.{" "}
-        <a className="underline" href="https://policies.google.com/technologies/partner-sites?hl=es" target="_blank" rel="noopener noreferrer">Más información</a>
+        <a className="underline" href="/ayuda#privacidad" target="_blank" rel="noopener noreferrer">Más información</a>
       </p>
       <div className="flex gap-2">
         <Button type="button" variant="outline" onClick={() => choose("no")}>Rechazar</Button>
@@ -389,4 +418,3 @@ function CatalogAnalytics() {
     </section>
   );
 }
-
