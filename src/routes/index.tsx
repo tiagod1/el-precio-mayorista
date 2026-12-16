@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Search, ShoppingCart, PackageOpen, Lock, Truck, MessageCircle, Boxes, History } from "lucide-react";
 import { Brand } from "@/components/Brand";
 import { Button } from "@/components/ui/button";
@@ -127,6 +127,7 @@ function Catalog() {
         )}
         <div className="h-1 bg-highlight" aria-hidden />
       </header>
+      <CatalogAnalytics />
 
       {loading && <LoadingGrid />}
       {products.isError && <div className="mx-auto max-w-6xl px-4 py-16 text-center text-destructive">No se pudo cargar el catálogo. Revisá tu conexión e intentá de nuevo.</div>}
@@ -300,3 +301,92 @@ function EmptyCatalog() {
     </main>
   );
 }
+
+const GA_ID = "G-EY0DB0DMF0";
+const GA_HOST = "el-precio-mayorista.vercel.app";
+const GA_CHOICE = "epm.analytics.v1";
+type Choice = "yes" | "no";
+type AnalyticsWindow = Window & {
+  dataLayer?: unknown[];
+  "ga-disable-G-EY0DB0DMF0"?: boolean;
+};
+
+function enableCatalogAnalytics() {
+  if (location.hostname !== GA_HOST || location.pathname !== "/") return;
+  const w = window as AnalyticsWindow;
+  if (document.getElementById("epm-ga4")) return;
+  w["ga-disable-G-EY0DB0DMF0"] = false;
+  const queue = (w.dataLayer ??= []);
+  function tag(...args: unknown[]) {
+    if (args.length) queue.push(arguments);
+  }
+  tag("consent", "default", {
+    analytics_storage: "granted", ad_storage: "denied",
+    ad_user_data: "denied", ad_personalization: "denied",
+  });
+  tag("js", new Date());
+  tag("config", GA_ID, {
+    page_location: "https://" + GA_HOST + "/",
+    page_title: "El Precio Mayorista | Catálogo",
+    page_referrer: "",
+    allow_google_signals: false,
+    allow_ad_personalization_signals: false,
+  });
+  const script = document.createElement("script");
+  script.id = "epm-ga4";
+  script.async = true;
+  script.referrerPolicy = "no-referrer";
+  script.src = "https://www.googletagmanager.com/gtag/js?id=" + GA_ID;
+  document.head.appendChild(script);
+}
+
+function CatalogAnalytics() {
+  const [choice, setChoice] = useState<Choice | null>(null);
+  const [show, setShow] = useState(false);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (location.hostname !== GA_HOST || location.pathname !== "/") return;
+    let saved: string | null = null;
+    try { saved = localStorage.getItem(GA_CHOICE); } catch { /* opcional */ }
+    if (saved === "yes" || saved === "no") setChoice(saved);
+    else setShow(true);
+    setReady(true);
+  }, []);
+  useEffect(() => {
+    if (choice !== "yes") return;
+    const w = window as AnalyticsWindow;
+    w["ga-disable-G-EY0DB0DMF0"] = false;
+    enableCatalogAnalytics();
+    return () => { w["ga-disable-G-EY0DB0DMF0"] = true; };
+  }, [choice]);
+  function choose(value: Choice) {
+    try { localStorage.setItem(GA_CHOICE, value); } catch { /* solo esta visita */ }
+    if (value === "no") {
+      (window as AnalyticsWindow)["ga-disable-G-EY0DB0DMF0"] = true;
+    }
+    setChoice(value);
+    setShow(false);
+  }
+  if (!ready) return null;
+  if (!show) return (
+    <div className="mx-auto max-w-6xl px-4 py-3">
+      <button type="button" className="text-sm underline" onClick={() => setShow(true)}>
+        Preferencias de cookies
+      </button>
+    </div>
+  );
+  return (
+    <section aria-label="Cookies de estadísticas" className="mx-auto my-3 flex max-w-6xl flex-wrap items-center gap-3 rounded-xl border bg-background p-4 text-sm">
+      <p className="min-w-0 flex-1 basis-64">
+        ¿Nos permitís usar cookies de Google Analytics para medir las visitas al catálogo?
+        Podés cambiar tu elección debajo del encabezado.{" "}
+        <a className="underline" href="https://policies.google.com/technologies/partner-sites?hl=es" target="_blank" rel="noopener noreferrer">Más información</a>
+      </p>
+      <div className="flex gap-2">
+        <Button type="button" variant="outline" onClick={() => choose("no")}>Rechazar</Button>
+        <Button type="button" variant="outline" onClick={() => choose("yes")}>Aceptar</Button>
+      </div>
+    </section>
+  );
+}
+
