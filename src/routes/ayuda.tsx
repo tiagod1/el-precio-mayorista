@@ -14,6 +14,9 @@ export const Route = createFileRoute("/ayuda")({
   component: Help,
 });
 
+const empresa = "Matria S.A.";
+const domicilio = "Av. del Libertador 7734, B1721 ACZ, Provincia de Buenos Aires";
+
 const sections = [
   ["nosotros", "Quiénes somos"],
   ["contacto", "Contacto"],
@@ -55,10 +58,14 @@ function Help() {
           <div className="min-w-0 text-base leading-7">
             <section id="nosotros" className={section}>
               <h2 className={heading}>Quiénes somos</h2>
-              <p>En El Precio Mayorista ayudamos a comercios a organizar su reposición. En este catálogo podés comparar presentaciones, consultar disponibilidad y armar un pedido de almacén, bebidas, limpieza y otros rubros. Coordinamos la entrega por WhatsApp.</p>
+              <p>El Precio Mayorista es el nombre comercial de {empresa} Ayudamos a comercios a organizar su reposición. En este catálogo podés comparar presentaciones, consultar disponibilidad y armar un pedido de almacén, bebidas, limpieza y otros rubros. Coordinamos la entrega por WhatsApp.</p>
             </section>
             <section id="contacto" className={section}>
               <h2 className={heading}>Contacto</h2>
+              <address className="mb-4 border-l-4 border-highlight pl-4 not-italic">
+                <strong className="block">{empresa}</strong>
+                <span>Sucursal en {domicilio}</span>
+              </address>
               <p>Para consultar si llegamos a tu zona, resolver dudas sobre un pedido o ejercer tus derechos sobre tus datos, escribinos al WhatsApp del comercio.</p>
               {valid ? <a className="mt-4 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground" href={"https://wa.me/" + phone} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} /> WhatsApp +{phone}</a>
                 : settings.isLoading ? <p role="status">Buscando el número de contacto…</p>
@@ -81,6 +88,7 @@ function Help() {
             <section id="terminos" className={section}>
               <h2 className={heading}>Términos y condiciones</h2>
               <div className="space-y-3">
+                <p><strong>Datos del comercio.</strong> {empresa} opera este catálogo bajo el nombre El Precio Mayorista. La sucursal está en {domicilio}.</p>
                 <p><strong>Uso del catálogo.</strong> El Precio Mayorista permite consultar y solicitar mercadería. Revisá el código, la descripción, la presentación y las cantidades. Si una foto difiere de la descripción, consultanos antes de hacer el pedido.</p>
                 <p><strong>Precios y disponibilidad.</strong> Los importes se muestran en pesos argentinos. El stock refleja la última actualización indicada en el catálogo. Al agregar productos al carrito no se reserva mercadería. Si detectás diferencias en el total o en una promoción, contactanos antes de pagar.</p>
                 <p><strong>Pedidos y entregas.</strong> Ingresá datos correctos para que podamos contactarte. Al enviar la solicitud se intenta registrar el pedido y se abre WhatsApp. Enviar la solicitud no realiza un cobro automático. Coordiná la confirmación, el pago y la entrega con el comercio.</p>
@@ -90,7 +98,7 @@ function Help() {
             <section id="privacidad" className={section}>
               <h2 className={heading}>Política de privacidad</h2>
               <div className="space-y-4">
-                <p><strong>Responsable y contacto.</strong> El Precio Mayorista gestiona las consultas y los pedidos de este catálogo. Podés comunicarte con el comercio desde <a href="#contacto" className="underline">Contacto</a>.</p>
+                <p><strong>Responsable y contacto.</strong> {empresa} es responsable del tratamiento de los datos personales de las consultas y los pedidos de El Precio Mayorista. El domicilio de la sucursal es {domicilio}. Podés comunicarte con el comercio desde <a href="#contacto" className="underline">Contacto</a>.</p>
                 <p><strong>Datos del pedido.</strong> Para navegar no necesitás completar tus datos. Para enviar un pedido solicitamos número de cliente, nombre y apellido, teléfono y domicilio de entrega. Son campos obligatorios para este flujo. Se usan junto con los artículos, cantidades, precios y promociones para registrar la solicitud, coordinar la entrega, atender consultas y permitir repetir pedidos.</p>
                 <p><strong>Quién procesa los datos.</strong> El comercio utiliza Vercel para alojar la web y Supabase para gestionar el catálogo y los pedidos. Al pulsar Enviar se intenta registrar la solicitud en Supabase antes de abrir WhatsApp. Al abrir el enlace, los datos del pedido forman parte del mensaje preparado para WhatsApp, incluso si después no lo enviás. Estos servicios pueden procesar información fuera de Argentina.</p>
                 <p><strong>En tu dispositivo.</strong> El navegador guarda el carrito, la elección de estadísticas y, cuando se registra el pedido, un código de acceso asociado al nombre y teléfono. Si usás un equipo compartido, guardá tu código en privado y borrá los datos del sitio al terminar. Esto elimina la copia local, no los pedidos registrados por el comercio.</p>
@@ -106,3 +114,4 @@ function Help() {
     </div>
   );
 }
+
