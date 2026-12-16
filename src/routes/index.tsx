@@ -19,11 +19,13 @@ import { fetchBestSellers } from "@/lib/orders";
 
 export const Route = createFileRoute("/")({
   head: () => ({
+    links: [{ rel: "canonical", href: "https://el-precio-mayorista.vercel.app/" }],
     meta: [
-      { title: "El Precio Mayorista | Catálogo mayorista online" },
-      { name: "description", content: "Consultá precios y stock del catálogo mayorista y armá tu pedido por WhatsApp." },
-      { property: "og:title", content: "El Precio Mayorista | Catálogo mayorista" },
+      { title: "El Precio Mayorista | Precios y ofertas en Buenos Aires" },
+      { name: "description", content: "Consultá precios mayoristas, ofertas y stock de almacén, bebidas y limpieza. Armá tu pedido por WhatsApp con la sucursal de Av. del Libertador 7734." },
+      { property: "og:title", content: "El Precio Mayorista | Precios y ofertas en Buenos Aires" },
       { property: "og:description", content: "Precios y stock actualizados. Armá tu pedido y envialo por WhatsApp." },
+      { property: "og:url", content: "https://el-precio-mayorista.vercel.app/" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -246,7 +248,7 @@ function Catalog() {
       )}
 
       <RepeatOrderDialog open={repeatOpen} onOpenChange={setRepeatOpen} products={base} />
-      <CartSheet open={cartOpen} onOpenChange={setCartOpen} whatsapp={settings.data?.whatsapp ?? null} products={base} promotions={promoList} />
+      <CartSheet onWhatsAppAttempt={trackWhatsAppAttempt} open={cartOpen} onOpenChange={setCartOpen} whatsapp={settings.data?.whatsapp ?? null} products={base} promotions={promoList} />
     </div>
   );
 }
@@ -339,6 +341,22 @@ type AnalyticsWindow = Window & {
   "ga-disable-G-EY0DB0DMF0"?: boolean;
 };
 
+function trackWhatsAppAttempt() {
+  const w = window as AnalyticsWindow;
+  if (location.hostname !== GA_HOST || location.pathname !== "/" ||
+      w["ga-disable-G-EY0DB0DMF0"] !== false || !document.getElementById("epm-ga4")) return;
+  if (localStorage.getItem(GA_CHOICE) !== "yes") return;
+  function tag(...args: unknown[]) {
+    if (args.length) w.dataLayer?.push(arguments);
+  }
+  tag("event", "pedido_whatsapp", {
+    send_to: GA_ID,
+    page_location: "https://" + GA_HOST + "/",
+    page_referrer: "",
+    page_title: "El Precio Mayorista | Catálogo",
+  });
+}
+
 function enableCatalogAnalytics() {
   if (location.hostname !== GA_HOST || location.pathname !== "/") return;
   const w = window as AnalyticsWindow;
@@ -407,7 +425,7 @@ function CatalogAnalytics() {
   return (
     <section aria-label="Cookies de estadísticas" className="mx-auto my-3 flex max-w-6xl flex-wrap items-center gap-3 rounded-xl border bg-background p-4 text-sm">
       <p className="min-w-0 flex-1 basis-64">
-        ¿Nos permitís usar cookies de Google Analytics para medir las visitas al catálogo?
+        ¿Nos permitís usar cookies de Google Analytics para medir visitas al catálogo e intentos de pedido por WhatsApp?
         Podés cambiar tu elección debajo del encabezado.{" "}
         <a className="underline" href="/ayuda#privacidad" target="_blank" rel="noopener noreferrer">Más información</a>
       </p>
